@@ -4,6 +4,7 @@ import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardFooter,
@@ -11,7 +12,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { euroDenominations, formatCurrency, type Denomination } from "@/lib/money";
+import {
+  euroDenominations,
+  formatCurrency,
+  type Denomination,
+} from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { ArrowRight, RotateCcw, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -36,11 +41,11 @@ export default function QuizGame({ questions, onQuizFinish }: QuizGameProps) {
 
   const targetPrice = useMemo(
     () => questions[currentQuestionIndex] || 0,
-    [questions, currentQuestionIndex]
+    [questions, currentQuestionIndex],
   );
   const currentTotal = useMemo(
     () => selectedDenominations.reduce((sum, item) => sum + item.value, 0),
-    [selectedDenominations]
+    [selectedDenominations],
   );
 
   const handleDenominationClick = (denomination: Denomination) => {
@@ -51,7 +56,7 @@ export default function QuizGame({ questions, onQuizFinish }: QuizGameProps) {
   const handleRemoveDenomination = (indexToRemove: number) => {
     if (answerState !== "unanswered") return;
     setSelectedDenominations((prev) =>
-      prev.filter((_, index) => index !== indexToRemove)
+      prev.filter((_, index) => index !== indexToRemove),
     );
   };
 
@@ -68,7 +73,7 @@ export default function QuizGame({ questions, onQuizFinish }: QuizGameProps) {
       toast({
         title: "Not quite!",
         description: `Your total is ${formatCurrency(
-          currentTotal
+          currentTotal,
         )}. Try again.`,
         variant: "destructive",
       });
@@ -115,24 +120,48 @@ export default function QuizGame({ questions, onQuizFinish }: QuizGameProps) {
                 answerState === "correct" &&
                   "bg-accent/30 text-accent-foreground",
                 answerState === "incorrect" &&
-                  "bg-destructive/30 text-destructive animate-shake"
+                  "bg-destructive/30 text-destructive animate-shake",
               )}
             >
               {formatCurrency(targetPrice)}
             </span>
           </CardTitle>
+          <CardAction>
+            {answerState === "unanswered" && (
+              <Button onClick={handleCheckAnswer} className="w-full font-bold">
+                Check Answer
+              </Button>
+            )}
+            {answerState === "correct" && (
+              <Button
+                onClick={handleNextQuestion}
+                className="w-full font-bold bg-accent hover:bg-accent/80 text-accent-foreground"
+              >
+                Next Question <ArrowRight className="ml-2" />
+              </Button>
+            )}
+            {answerState === "incorrect" && (
+              <Button
+                onClick={handleResetIncorrect}
+                variant="destructive"
+                className="w-full font-bold"
+              >
+                Try Again <RotateCcw className="ml-2" />
+              </Button>
+            )}
+          </CardAction>
         </CardHeader>
       </Card>
 
       <Card className="shadow-lg">
         <CardHeader>
-          <CardTitle className="text-xl font-headline flex items-center gap-2">
+          {/* <CardTitle className="text-xl font-headline flex items-center gap-2">
             Your Total:
             <span className="text-4xl font-bold font-headline text-center rounded-lg bg-secondary px-4 py-2">
               {formatCurrency(currentTotal)}
             </span>
           </CardTitle>
-          <CardDescription>Click money to add it up.</CardDescription>
+          <CardDescription>Click money to add it up.</CardDescription> */}
         </CardHeader>
         <CardContent>
           <div className="h-32 overflow-y-auto p-2 border rounded-lg bg-background flex flex-wrap gap-2 items-start content-start">
@@ -196,30 +225,7 @@ export default function QuizGame({ questions, onQuizFinish }: QuizGameProps) {
             </div>
           </div>
         </CardContent>
-        <CardFooter>
-          {answerState === "unanswered" && (
-            <Button onClick={handleCheckAnswer} className="w-full font-bold">
-              Check Answer
-            </Button>
-          )}
-          {answerState === "correct" && (
-            <Button
-              onClick={handleNextQuestion}
-              className="w-full font-bold bg-accent hover:bg-accent/80 text-accent-foreground"
-            >
-              Next Question <ArrowRight className="ml-2" />
-            </Button>
-          )}
-          {answerState === "incorrect" && (
-            <Button
-              onClick={handleResetIncorrect}
-              variant="destructive"
-              className="w-full font-bold"
-            >
-              Try Again <RotateCcw className="ml-2" />
-            </Button>
-          )}
-        </CardFooter>
+        <CardFooter></CardFooter>
       </Card>
     </div>
   );
