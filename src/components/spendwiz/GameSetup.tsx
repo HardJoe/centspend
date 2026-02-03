@@ -60,7 +60,7 @@ export default function GameSetup({
       <Card className="w-full max-w-2xl shadow-2xl">
         <CardHeader>
           <CardTitle className="text-3xl font-headline text-center">
-            Welcome to SpendWiz!
+            Welcome to CentSpend!
           </CardTitle>
           <CardDescription className="text-center">
             Choose your difficulty level and set a price range for your quiz.

@@ -1,4 +1,4 @@
-# **App Name**: SpendWiz
+# **App Name**: CentSpend
 
 ## Core Features:
 

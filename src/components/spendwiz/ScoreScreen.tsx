@@ -24,7 +24,7 @@ export default function ScoreScreen({
 }: ScoreScreenProps) {
   const getFeedback = () => {
     const percentage = (score / totalQuestions) * 100;
-    if (percentage === 100) return "Perfect score! You're a SpendWiz!";
+    if (percentage === 100) return "Perfect score! You're an elite CentSpender!";
     if (percentage >= 80) return "Excellent! You've got a great eye for cash.";
     if (percentage >= 50) return "Good job! A little more practice and you'll be a pro.";
     return "Great effort! Keep practicing your money skills.";
