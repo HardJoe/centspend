@@ -4,7 +4,6 @@ export type Denomination = {
 };
 
 export const euroDenominations: Denomination[] = [
-  { value: 500, type: "banknote" },
   { value: 200, type: "banknote" },
   { value: 100, type: "banknote" },
   { value: 50, type: "banknote" },
@@ -22,7 +21,7 @@ export const euroDenominations: Denomination[] = [
 ].sort((a, b) => b.value - a.value);
 
 export const formatCurrency = (value: number) => {
-  return new Intl.NumberFormat("de-DE", {
+  return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "EUR",
   }).format(value);
