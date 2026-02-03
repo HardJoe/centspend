@@ -16,28 +16,37 @@ import {
   euroDenominations,
   formatCurrency,
   type Denomination,
+  type DenominationInventory,
+  createInventory,
 } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { ArrowRight, RotateCcw, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { TOTAL_QUESTIONS } from "./Quiz";
+import type { GameLevel } from "./GameSetup";
 
 type QuizGameProps = {
   questions: number[];
+  gameLevel: GameLevel;
   onQuizFinish: (finalScore: number) => void;
 };
 
 type AnswerState = "unanswered" | "correct" | "incorrect";
 
-export default function QuizGame({ questions, onQuizFinish }: QuizGameProps) {
+export default function QuizGame({ questions, gameLevel, onQuizFinish }: QuizGameProps) {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedDenominations, setSelectedDenominations] = useState<
     Denomination[]
   >([]);
   const [score, setScore] = useState(0);
   const [answerState, setAnswerState] = useState<AnswerState>("unanswered");
+  const [inventory, setInventory] = useState<DenominationInventory[]>(() =>
+    gameLevel === "smart-spender" ? createInventory() : []
+  );
 
   const { toast } = useToast();
+
+  const isSmartSpender = gameLevel === "smart-spender";
 
   const targetPrice = useMemo(
     () => questions[currentQuestionIndex] || 0,
@@ -50,11 +59,43 @@ export default function QuizGame({ questions, onQuizFinish }: QuizGameProps) {
 
   const handleDenominationClick = (denomination: Denomination) => {
     if (answerState !== "unanswered") return;
+    
+    // Check inventory for smart spender mode
+    if (isSmartSpender) {
+      const inventoryItem = inventory.find(
+        (item) => item.denomination.value === denomination.value
+      );
+      if (!inventoryItem || inventoryItem.count <= 0) return;
+      
+      // Decrement inventory
+      setInventory((prev) =>
+        prev.map((item) =>
+          item.denomination.value === denomination.value
+            ? { ...item, count: item.count - 1 }
+            : item
+        )
+      );
+    }
+    
     setSelectedDenominations((prev) => [...prev, denomination]);
   };
 
   const handleRemoveDenomination = (indexToRemove: number) => {
     if (answerState !== "unanswered") return;
+    
+    const removedDenom = selectedDenominations[indexToRemove];
+    
+    // Add back to inventory for smart spender mode
+    if (isSmartSpender && removedDenom) {
+      setInventory((prev) =>
+        prev.map((item) =>
+          item.denomination.value === removedDenom.value
+            ? { ...item, count: item.count + 1 }
+            : item
+        )
+      );
+    }
+    
     setSelectedDenominations((prev) =>
       prev.filter((_, index) => index !== indexToRemove),
     );
@@ -85,12 +126,32 @@ export default function QuizGame({ questions, onQuizFinish }: QuizGameProps) {
       setCurrentQuestionIndex((i) => i + 1);
       setSelectedDenominations([]);
       setAnswerState("unanswered");
+      
+      // Refill inventory for smart spender mode after correct answer
+      if (isSmartSpender) {
+        setInventory(createInventory());
+      }
     } else {
       onQuizFinish(score);
     }
   };
 
   const handleResetIncorrect = () => {
+    // Return all selected denominations back to inventory for smart spender mode
+    if (isSmartSpender) {
+      const inventoryCopy = [...inventory];
+      selectedDenominations.forEach((denom) => {
+        const item = inventoryCopy.find(
+          (inv) => inv.denomination.value === denom.value
+        );
+        if (item) {
+          item.count += 1;
+        }
+      });
+      setInventory(inventoryCopy);
+    }
+    
+    setSelectedDenominations([]);
     setAnswerState("unanswered");
   };
 
@@ -192,17 +253,33 @@ export default function QuizGame({ questions, onQuizFinish }: QuizGameProps) {
               <div className="flex flex-wrap gap-2">
                 {euroDenominations
                   .filter((d) => d.type === "banknote")
-                  .map((denom) => (
-                    <Button
-                      key={denom.value}
-                      variant="outline"
-                      onClick={() => handleDenominationClick(denom)}
-                      disabled={answerState !== "unanswered"}
-                      className="font-mono text-lg flex-grow sm:flex-grow-0"
-                    >
-                      {formatCurrency(denom.value)}
-                    </Button>
-                  ))}
+                  .map((denom) => {
+                    const inventoryItem = isSmartSpender
+                      ? inventory.find((item) => item.denomination.value === denom.value)
+                      : null;
+                    const count = inventoryItem?.count ?? 0;
+                    const isDisabled = answerState !== "unanswered" || (isSmartSpender && count <= 0);
+                    
+                    return (
+                      <Button
+                        key={denom.value}
+                        variant="outline"
+                        onClick={() => handleDenominationClick(denom)}
+                        disabled={isDisabled}
+                        className={cn(
+                          "font-mono text-lg flex-grow sm:flex-grow-0 relative",
+                          isSmartSpender && count <= 0 && "opacity-50"
+                        )}
+                      >
+                        {formatCurrency(denom.value)}
+                        {isSmartSpender && (
+                          <span className="ml-1 text-xs bg-primary text-primary-foreground rounded-full px-1.5 py-0.5 font-bold">
+                            {count}
+                          </span>
+                        )}
+                      </Button>
+                    );
+                  })}
               </div>
             </div>
             <div>
@@ -210,17 +287,33 @@ export default function QuizGame({ questions, onQuizFinish }: QuizGameProps) {
               <div className="flex flex-wrap gap-2">
                 {euroDenominations
                   .filter((d) => d.type === "coin")
-                  .map((denom) => (
-                    <Button
-                      key={denom.value}
-                      variant="outline"
-                      onClick={() => handleDenominationClick(denom)}
-                      disabled={answerState !== "unanswered"}
-                      className="font-mono text-base flex-grow sm:flex-grow-0"
-                    >
-                      {formatCurrency(denom.value)}
-                    </Button>
-                  ))}
+                  .map((denom) => {
+                    const inventoryItem = isSmartSpender
+                      ? inventory.find((item) => item.denomination.value === denom.value)
+                      : null;
+                    const count = inventoryItem?.count ?? 0;
+                    const isDisabled = answerState !== "unanswered" || (isSmartSpender && count <= 0);
+                    
+                    return (
+                      <Button
+                        key={denom.value}
+                        variant="outline"
+                        onClick={() => handleDenominationClick(denom)}
+                        disabled={isDisabled}
+                        className={cn(
+                          "font-mono text-base flex-grow sm:flex-grow-0 relative",
+                          isSmartSpender && count <= 0 && "opacity-50"
+                        )}
+                      >
+                        {formatCurrency(denom.value)}
+                        {isSmartSpender && (
+                          <span className="ml-1 text-xs bg-primary text-primary-foreground rounded-full px-1.5 py-0.5 font-bold">
+                            {count}
+                          </span>
+                        )}
+                      </Button>
+                    );
+                  })}
               </div>
             </div>
           </div>
