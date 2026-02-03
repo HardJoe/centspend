@@ -28,20 +28,29 @@ import type { GameLevel } from "./GameSetup";
 type QuizGameProps = {
   questions: number[];
   gameLevel: GameLevel;
+  priceRange: { min: number; max: number };
   onQuizFinish: (finalScore: number) => void;
 };
 
 type AnswerState = "unanswered" | "correct" | "incorrect";
 
-export default function QuizGame({ questions, gameLevel, onQuizFinish }: QuizGameProps) {
+export default function QuizGame({ questions, gameLevel, priceRange, onQuizFinish }: QuizGameProps) {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedDenominations, setSelectedDenominations] = useState<
     Denomination[]
   >([]);
   const [score, setScore] = useState(0);
   const [answerState, setAnswerState] = useState<AnswerState>("unanswered");
+  // Filter denominations based on price range
+  const availableDenominations = useMemo(
+    () => euroDenominations.filter((d) => d.value <= priceRange.max),
+    [priceRange.max]
+  );
+
   const [inventory, setInventory] = useState<DenominationInventory[]>(() =>
-    gameLevel === "smart-spender" ? createInventory() : []
+    gameLevel === "smart-spender" 
+      ? createInventory().filter((item) => item.denomination.value <= priceRange.max)
+      : []
   );
 
   const { toast } = useToast();
@@ -129,7 +138,9 @@ export default function QuizGame({ questions, gameLevel, onQuizFinish }: QuizGam
       
       // Refill inventory for smart spender mode after correct answer
       if (isSmartSpender) {
-        setInventory(createInventory());
+        setInventory(
+          createInventory().filter((item) => item.denomination.value <= priceRange.max)
+        );
       }
     } else {
       onQuizFinish(score);
@@ -248,74 +259,78 @@ export default function QuizGame({ questions, gameLevel, onQuizFinish }: QuizGam
           </div>
 
           <div className="mt-6 flex flex-col gap-4">
-            <div>
-              <h3 className="font-bold mb-2">Banknotes</h3>
-              <div className="flex flex-wrap gap-2">
-                {euroDenominations
-                  .filter((d) => d.type === "banknote")
-                  .map((denom) => {
-                    const inventoryItem = isSmartSpender
-                      ? inventory.find((item) => item.denomination.value === denom.value)
-                      : null;
-                    const count = inventoryItem?.count ?? 0;
-                    const isDisabled = answerState !== "unanswered" || (isSmartSpender && count <= 0);
-                    
-                    return (
-                      <Button
-                        key={denom.value}
-                        variant="outline"
-                        onClick={() => handleDenominationClick(denom)}
-                        disabled={isDisabled}
-                        className={cn(
-                          "font-mono text-lg flex-grow sm:flex-grow-0 relative",
-                          isSmartSpender && count <= 0 && "opacity-50"
-                        )}
-                      >
-                        {formatCurrency(denom.value)}
-                        {isSmartSpender && (
-                          <span className="ml-1 text-xs bg-primary text-primary-foreground rounded-full px-1.5 py-0.5 font-bold">
-                            {count}
-                          </span>
-                        )}
-                      </Button>
-                    );
-                  })}
+            {availableDenominations.some((d) => d.type === "banknote") && (
+              <div>
+                <h3 className="font-bold mb-2">Banknotes</h3>
+                <div className="flex flex-wrap gap-2">
+                  {availableDenominations
+                    .filter((d) => d.type === "banknote")
+                    .map((denom) => {
+                      const inventoryItem = isSmartSpender
+                        ? inventory.find((item) => item.denomination.value === denom.value)
+                        : null;
+                      const count = inventoryItem?.count ?? 0;
+                      const isDisabled = answerState !== "unanswered" || (isSmartSpender && count <= 0);
+                      
+                      return (
+                        <Button
+                          key={denom.value}
+                          variant="outline"
+                          onClick={() => handleDenominationClick(denom)}
+                          disabled={isDisabled}
+                          className={cn(
+                            "font-mono text-lg flex-grow sm:flex-grow-0 relative",
+                            isSmartSpender && count <= 0 && "opacity-50"
+                          )}
+                        >
+                          {formatCurrency(denom.value)}
+                          {isSmartSpender && (
+                            <span className="ml-1 text-xs bg-primary text-primary-foreground rounded-full px-1.5 py-0.5 font-bold">
+                              {count}
+                            </span>
+                          )}
+                        </Button>
+                      );
+                    })}
+                </div>
               </div>
-            </div>
-            <div>
-              <h3 className="font-bold mb-2">Coins</h3>
-              <div className="flex flex-wrap gap-2">
-                {euroDenominations
-                  .filter((d) => d.type === "coin")
-                  .map((denom) => {
-                    const inventoryItem = isSmartSpender
-                      ? inventory.find((item) => item.denomination.value === denom.value)
-                      : null;
-                    const count = inventoryItem?.count ?? 0;
-                    const isDisabled = answerState !== "unanswered" || (isSmartSpender && count <= 0);
-                    
-                    return (
-                      <Button
-                        key={denom.value}
-                        variant="outline"
-                        onClick={() => handleDenominationClick(denom)}
-                        disabled={isDisabled}
-                        className={cn(
-                          "font-mono text-base flex-grow sm:flex-grow-0 relative",
-                          isSmartSpender && count <= 0 && "opacity-50"
-                        )}
-                      >
-                        {formatCurrency(denom.value)}
-                        {isSmartSpender && (
-                          <span className="ml-1 text-xs bg-primary text-primary-foreground rounded-full px-1.5 py-0.5 font-bold">
-                            {count}
-                          </span>
-                        )}
-                      </Button>
-                    );
-                  })}
+            )}
+            {availableDenominations.some((d) => d.type === "coin") && (
+              <div>
+                <h3 className="font-bold mb-2">Coins</h3>
+                <div className="flex flex-wrap gap-2">
+                  {availableDenominations
+                    .filter((d) => d.type === "coin")
+                    .map((denom) => {
+                      const inventoryItem = isSmartSpender
+                        ? inventory.find((item) => item.denomination.value === denom.value)
+                        : null;
+                      const count = inventoryItem?.count ?? 0;
+                      const isDisabled = answerState !== "unanswered" || (isSmartSpender && count <= 0);
+                      
+                      return (
+                        <Button
+                          key={denom.value}
+                          variant="outline"
+                          onClick={() => handleDenominationClick(denom)}
+                          disabled={isDisabled}
+                          className={cn(
+                            "font-mono text-base flex-grow sm:flex-grow-0 relative",
+                            isSmartSpender && count <= 0 && "opacity-50"
+                          )}
+                        >
+                          {formatCurrency(denom.value)}
+                          {isSmartSpender && (
+                            <span className="ml-1 text-xs bg-primary text-primary-foreground rounded-full px-1.5 py-0.5 font-bold">
+                              {count}
+                            </span>
+                          )}
+                        </Button>
+                      );
+                    })}
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </CardContent>
         <CardFooter></CardFooter>

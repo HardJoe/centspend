@@ -10,8 +10,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -48,11 +48,20 @@ const levels = [
   },
 ];
 
+const maxPriceOptions = [
+  { value: 1, label: "€1" },
+  { value: 5, label: "€5" },
+  { value: 10, label: "€10" },
+  { value: 50, label: "€50" },
+  { value: 100, label: "€100" },
+  { value: 200, label: "€200" },
+];
+
 export default function GameSetup({
   defaultRange,
   onStartQuiz,
 }: GameSetupProps) {
-  const [range, setRange] = useState(defaultRange);
+  const [maxPrice, setMaxPrice] = useState(String(defaultRange.max));
   const [selectedLevel, setSelectedLevel] = useState<GameLevel>("perfect-pay");
 
   return (
@@ -93,38 +102,33 @@ export default function GameSetup({
 
           {/* Price Range */}
           <div className="space-y-3">
-            <Label className="text-base font-semibold">Price Range</Label>
-            <div className="flex gap-4">
-              <div className="space-y-2 flex-1">
-                <Label htmlFor="min-price">Min Price (€)</Label>
-                <Input
-                  id="min-price"
-                  type="number"
-                  value={range.min}
-                  onChange={(e) =>
-                    setRange({ ...range, min: Number(e.target.value) })
-                  }
-                  min="0"
-                />
+            <Label className="text-base font-semibold">Max Price</Label>
+            <RadioGroup value={maxPrice} onValueChange={setMaxPrice}>
+              <div className="grid grid-cols-3 gap-3">
+                {maxPriceOptions.map((option) => (
+                  <div
+                    key={option.value}
+                    className="flex items-center space-x-2"
+                  >
+                    <RadioGroupItem
+                      value={String(option.value)}
+                      id={`price-${option.value}`}
+                    />
+                    <Label
+                      htmlFor={`price-${option.value}`}
+                      className="cursor-pointer font-normal"
+                    >
+                      {option.label}
+                    </Label>
+                  </div>
+                ))}
               </div>
-              <div className="space-y-2 flex-1">
-                <Label htmlFor="max-price">Max Price (€)</Label>
-                <Input
-                  id="max-price"
-                  type="number"
-                  value={range.max}
-                  onChange={(e) =>
-                    setRange({ ...range, max: Number(e.target.value) })
-                  }
-                  min={range.min + 1}
-                />
-              </div>
-            </div>
+            </RadioGroup>
           </div>
         </CardContent>
         <CardFooter>
           <Button
-            onClick={() => onStartQuiz(range.min, range.max, selectedLevel)}
+            onClick={() => onStartQuiz(0.01, Number(maxPrice), selectedLevel)}
             className="w-full font-bold"
           >
             Start Quiz <ArrowRight className="ml-2" />

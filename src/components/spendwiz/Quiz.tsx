@@ -57,7 +57,7 @@ export default function Quiz() {
   }
 
   if (gameState === "playing") {
-    return <QuizGame questions={questions} gameLevel={gameLevel} onQuizFinish={handleQuizFinish} />;
+    return <QuizGame questions={questions} gameLevel={gameLevel} priceRange={priceRange} onQuizFinish={handleQuizFinish} />;
   }
 
   if (gameState === "finished") {
